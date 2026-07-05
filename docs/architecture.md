@@ -2,55 +2,41 @@
 
 ## Overview
 
-Supplier Onboarding Risk Agent is a UiPath-based workflow for reviewing supplier onboarding requests with an auditable agentic decision trail. A local Cognee memory demo adds before/after supplier risk recall so the project can show how stale or contradictory onboarding facts change the decision.
+Supplier Memory Risk Radar is a Cognee-backed supplier onboarding memory demo. It shows how supplier risk changes when a late correction contradicts an earlier clean packet.
 
 ## Components
 
 | Layer | Component | Role |
 | --- | --- | --- |
-| User / business process | Procurement and compliance users | Submit or review supplier onboarding requests |
-| Process orchestration | UiPath Maestro BPMN | Models intake, screening, risk review, approval, and activation |
-| Agentic review | UiPath Agent Builder | Evaluates supplier packet completeness and risk |
-| Memory | Cognee local graph-vector memory | Remembers supplier packet, policy, history, and late corrections |
-| CLI | Typer | Runs the local Cognee demo and writes proof JSON |
-| Execution | UiPath Orchestrator | Runs the Agent and records job history |
-| Human governance | Escalation path | Handles missing, risky, or unverifiable supplier data |
+| Input | Markdown supplier documents | Supplier packet, policy, history, and correction |
+| CLI | Typer | Runs local commands and writes proof JSON |
+| Memory | Cognee | Remembers documents, recalls decisions, and improves memory after correction |
+| LLM provider | OpenRouter DeepSeek | Powers Cognee recall in the full memory flow |
+| Embeddings | FastEmbed | Local embeddings for Cognee |
+| API | FastAPI | Hosts the browser terminal and analysis endpoints |
+| UI | HTML, CSS, JavaScript | Editable documents, terminal output, score cards, and proof JSON |
+| Hosting | Railway | Public web deployment |
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-    A[Supplier onboarding request] --> B[Maestro BPMN intake]
-    B --> C[AI intake screening]
-    C --> D[Agent Builder risk review]
-    D --> E{Decision}
-    E -->|Approve| F[Contract and ERP creation]
-    E -->|Escalate| G[Human review]
-    E -->|Reject| H[Stop onboarding]
-    F --> I[Supplier activation]
-    G --> I
-    I --> J[Email notification]
-    D --> K[Orchestrator job history and audit trail]
-    A --> L[Typer CLI demo]
-    L --> M[Cognee remember policy packet history]
-    M --> N[Cognee recall decision]
-    N --> O[Late correction]
-    O --> P[Cognee improve memory]
-    P --> Q[Corrected recall and proof JSON]
+    A["Supplier packet"] --> D["Typer CLI"]
+    B["Procurement policy"] --> D
+    C["Vendor history"] --> D
+    D --> E["Cognee remember"]
+    E --> F["Cognee recall first decision"]
+    G["Late correction"] --> H["Cognee remember session"]
+    H --> I["Cognee improve"]
+    I --> J["Cognee recall corrected decision"]
+    J --> K["Proof JSON"]
+    L["Browser console"] --> M["FastAPI"]
+    M --> D
 ```
 
-## Agent output contract
+## Output Contract
 
-The Agent returns structured JSON:
-
-- `meetsBasicCriteria`
-- `riskLevelAcceptable`
-- `decision`
-- `missingDocs`
-- `riskSummary`
-- `auditNotes`
-
-The Cognee demo writes `docs/examples/cognee-memory-output.json`:
+The proof JSON contains:
 
 - `beforeDecision`
 - `afterDecision`
@@ -59,7 +45,9 @@ The Cognee demo writes `docs/examples/cognee-memory-output.json`:
 - `auditTrail`
 - `scoreBefore`
 - `scoreAfter`
+- `riskDelta`
+- `verdict`
 
-## Safety behavior
+## Safety Behavior
 
-If supplier packet data is missing, the Agent does not invent approval evidence. It returns `decision: "escalate"` with audit notes explaining what could not be verified.
+The tool does not auto-approve a supplier after contradictory evidence. A higher score means higher risk. The final action for the sample correction is escalation to human review.
