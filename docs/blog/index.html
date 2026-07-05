@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Supplier Memory Risk Radar</title>
+    <meta
+      name="description"
+      content="How Supplier Memory Risk Radar uses Cognee memory, Typer, and FastAPI to catch late supplier onboarding corrections."
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #181816;
+        --muted: #5d5d57;
+        --line: #deded6;
+        --paper: #fbfbf7;
+        --accent: #3d6b34;
+        --code: #f0f0e8;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        line-height: 1.6;
+      }
+
+      main {
+        width: min(760px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 56px 0 72px;
+      }
+
+      header {
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 32px;
+        padding-bottom: 24px;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 7vw, 4rem);
+        line-height: 1;
+        margin: 0 0 16px;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        font-size: 1.4rem;
+        margin: 36px 0 10px;
+      }
+
+      p,
+      li {
+        font-size: 1rem;
+      }
+
+      .dek {
+        color: var(--muted);
+        font-size: 1.15rem;
+        margin: 0;
+      }
+
+      a {
+        color: var(--accent);
+        font-weight: 650;
+      }
+
+      pre {
+        background: var(--code);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow-x: auto;
+        padding: 16px;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.95em;
+      }
+
+      .note {
+        border-left: 4px solid var(--accent);
+        color: var(--muted);
+        padding-left: 16px;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        margin-top: 40px;
+        padding-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Supplier Memory Risk Radar</h1>
+        <p class="dek">
+          A Cognee-backed supplier onboarding demo that catches late corrections before stale clean
+          evidence turns into a bad approval.
+        </p>
+      </header>
+
+      <p>
+        Supplier onboarding looks simple until the facts change. A procurement team may receive a
+        clean supplier packet in the morning, then a finance correction in the afternoon that says
+        the bank letter was attached to the wrong supplier record. If the approval workflow only
+        remembers the first clean state, that is a risk.
+      </p>
+
+      <p>
+        Supplier Memory Risk Radar is a small product demo for that exact problem. It reads supplier
+        documents, applies procurement policy, stores the first decision in memory, then handles a
+        late correction and produces a safer decision with an audit trail.
+      </p>
+
+      <h2>What The Demo Checks</h2>
+      <p>The sample supplier is Northwind Components. The input data is intentionally plain:</p>
+      <ul>
+        <li>Supplier packet with company, tax, bank, ISO, sanctions, and finance notes.</li>
+        <li>Procurement policy with approval and escalation rules.</li>
+        <li>Vendor history with previous low-value orders.</li>
+        <li>Late correction saying bank verification is wrong and sanctions review is unresolved.</li>
+      </ul>
+
+      <p>
+        The important part is not the score itself. The important part is that the system keeps the
+        old evidence, accepts the new correction, and shows why the decision changed.
+      </p>
+
+      <h2>Where Cognee Is Used</h2>
+      <p>Cognee is the memory layer in the CLI workflow:</p>
+      <pre><code>Cognee forget
+Cognee remember supplier packet, policy, and vendor history
+Cognee recall first decision
+Cognee remember late correction in session memory
+Cognee improve memory
+Cognee recall corrected decision
+Write proof JSON</code></pre>
+
+      <p>
+        The first recall asks whether the supplier should be approved from the original packet. The
+        second recall happens after the correction is stored. That second answer is more cautious
+        because the bank verification and sanctions review are no longer clean.
+      </p>
+
+      <h2>Tech Stack</h2>
+      <ul>
+        <li>Python for the core workflow.</li>
+        <li>Typer for the CLI.</li>
+        <li>Cognee for memory.</li>
+        <li>OpenRouter DeepSeek for the full memory recall path.</li>
+        <li>FastEmbed for local embeddings.</li>
+        <li>FastAPI for the hosted API.</li>
+        <li>HTML, CSS, and JavaScript for the web console.</li>
+        <li>Railway for deployment.</li>
+        <li>Pytest for deterministic checks.</li>
+      </ul>
+
+      <h2>Architecture</h2>
+      <pre><code>Supplier documents
+  -> Typer CLI
+  -> Cognee remember
+  -> Cognee recall first decision
+  -> Late correction
+  -> Cognee improve
+  -> Corrected recall
+  -> Proof JSON
+
+Browser console
+  -> FastAPI
+  -> allowlisted supplier-memory-radar commands</code></pre>
+
+      <p>
+        The browser console is not a landing page. It is a hosted terminal. Judges can edit the
+        supplier documents in the page and run the same commands used locally.
+      </p>
+
+      <h2>CLI Demo Flow</h2>
+      <pre><code>supplier-memory-radar doctor
+supplier-memory-radar analyze --no-correction
+supplier-memory-radar analyze
+supplier-memory-radar ask "What changed after the correction?"
+supplier-memory-radar run --output docs/examples/cognee-memory-output.json --reset</code></pre>
+
+      <p>Fast path:</p>
+      <pre><code>Without correction: 65 -> 65 review
+With correction:    65 -> 100 pass</code></pre>
+
+      <p class="note">
+        "Pass" means the proof passed. It does not mean the supplier is approved. A higher score
+        means higher risk, and the final supplier action is escalation to human review.
+      </p>
+
+      <h2>What Is Real And What Is Prototype</h2>
+      <p>
+        The CLI, web console, document editing, scoring, proof JSON, and Cognee memory workflow are
+        real. The sample data is demo data. The project does not call live bank, tax, or sanctions
+        APIs. A production version would connect those sources and use per-tenant memory isolation.
+      </p>
+
+      <h2>Links</h2>
+      <ul>
+        <li>
+          Live app:
+          <a href="https://supplier-memory-risk-radar-production.up.railway.app"
+            >supplier-memory-risk-radar-production.up.railway.app</a
+          >
+        </li>
+        <li>
+          GitHub:
+          <a href="https://github.com/raj921/supplier-memory-risk-radar"
+            >github.com/raj921/supplier-memory-risk-radar</a
+          >
+        </li>
+      </ul>
+
+      <footer>
+        Built for the Cognee hackathon as a focused supplier memory and auditability demo.
+      </footer>
+    </main>
+  </body>
+</html>

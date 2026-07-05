@@ -171,6 +171,12 @@ Live Railway app:
 https://supplier-memory-risk-radar-production.up.railway.app
 ```
 
+Blog:
+
+```text
+https://raj921.github.io/supplier-memory-risk-radar/blog/
+```
+
 Run locally:
 
 ```bash
